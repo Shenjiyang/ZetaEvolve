@@ -1,0 +1,25 @@
+# Table "Matched controls": PUCT + Q expansion decay.
+#   score = Q ρ^(2 n_u / D) + c P sqrt(1+N) / (1+n),  D = ln(e + k N)
+
+search_method: puct_frontier
+
+search_alpha: 1.0
+search_beta: 1.5
+search_rho_s: 0.96
+search_rho_delta: 0.96
+search_decay_k: 0.1
+search_puct_q_expansion_decay: true
+search_puct_p_stag_decay: false
+
+search_exclusive_siblings: true
+prompt_history_window: 1
+
+database:
+  top_k_per_parent: 2
+  enforce_parent_worst_child_gate: false
+  num_islands: 1
+  migration_interval: 1000000000
+  migration_rate: 0.0
+  puct_enable: true
+  puct_c: 1.0
+  puct_lineage_block: false

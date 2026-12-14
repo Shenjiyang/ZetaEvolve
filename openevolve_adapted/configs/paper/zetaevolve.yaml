@@ -1,0 +1,28 @@
+# ZetaEvolve, main setting (paper Sec. 5 and Appendix A).
+# Frozen model. No weight update.
+#
+#   V(h^u) = r(u) ρ^((n_u + c_u)/D) + β Δ_max(u) ρ^(2 n_u / D),  D = ln(e + k N)
+#   β=1.5, ρ=0.96, k=0.1
+#   K=2 children kept per parent
+#   L=1: the prompt contains the selected node and its immediate parent
+#   one parent per sibling group in a batch (sibling blocking)
+#
+# Run budgets are set by run.sh, not here.
+
+search_method: zetaevolve_frontier
+
+search_alpha: 1.0
+search_beta: 1.5
+search_rho_s: 0.96
+search_rho_delta: 0.96
+search_decay_k: 0.1
+
+search_exclusive_siblings: true
+prompt_history_window: 1
+
+database:
+  top_k_per_parent: 2
+  enforce_parent_worst_child_gate: false
+  num_islands: 1
+  migration_interval: 1000000000
+  migration_rate: 0.0

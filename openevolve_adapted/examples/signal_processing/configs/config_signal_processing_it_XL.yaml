@@ -1,0 +1,101 @@
+# OpenEvolve config (ZetaEvolve) — signal_processing (Docker evaluator)
+# Evaluator: same scoring as SkyDiscover signal_processing (no filtered_signal length rewriting).
+# Zeta-only: optional process_signal fallback when run_signal_processing is missing.
+# Outer timeout: evaluator_modular / venv (e.g. 360s). Per-signal: 10s like upstream evaluate().
+variables:
+  core_parameters: {}
+  PROBLEM_TYPE: "signal_processing"
+  MAX_RUNTIME: 300
+
+  score_transform:
+    score_range_min: 0.0
+    score_range_max: 1.0
+    alpha: 1.0
+    optimize_mode: "maximize"
+    positive_multiplier: 5.0
+
+# Ada skydiscover math benchmark checkpoint_interval: 10.
+checkpoint_interval: 10
+max_code_length: 60000
+log_level: "INFO"
+
+llm:
+  models:
+    - name: "google/gemini-2.5-flash-lite"
+      weight: 0.8
+    - name: "google/gemini-2.5-pro"
+      weight: 0.2
+  api_base: "https://openrouter.ai/api/v1"
+  api_key: "EMPTY"
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 16384
+  timeout: 600
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - aligned to SkyDiscover signal_processing official prompt
+prompt:
+  use_alphaevolve_style: true
+  use_system_prompt: false
+  use_system_message_sampling: true
+  system_message_list:
+    - message: |-
+        You are an expert signal processing engineer specializing in real-time adaptive filtering algorithms. Your
+        task is to improve a signal processing algorithm that filters volatile, non-stationary time series data using a sliding
+        window approach. The algorithm must minimize noise while preserving signal dynamics with minimal computational latency
+        and phase delay. Focus on the multi-objective optimization of: (1) Slope change minimization - reducing spurious directional
+        reversals, (2) Lag error minimization - maintaining responsiveness, (3) Tracking accuracy - preserving genuine signal
+        trends, and (4) False reversal penalty - avoiding noise-induced trend changes. Consider advanced techniques like adaptive
+        filtering (Kalman filters, particle filters), multi-scale processing (wavelets, EMD), predictive enhancement (polynomial
+        fitting, neural networks), and trend detection methods.
+
+        Evaluator I/O contract (must follow or scores will be wrong or runs will fail):
+        - Implement run_signal_processing(noisy_signal, window_size) and return a dict with key
+          filtered_signal: a 1D real-valued sequence (list or array), non-empty on success.
+        - Output length must be exactly len(noisy_signal) - window_size + 1. This is the causal
+          sliding-window convention: output index k corresponds to the window covering input samples
+          [k : k + window_size] (first output uses the first full window).
+        - If your method naturally yields length len(noisy_signal) (e.g. centered or zero-phase
+          smoothing), convert before return: keep only the causal tail, e.g.
+          filtered_signal = y[(window_size - 1):] so the length matches the formula above.
+
+          Do not rely on the evaluator to reshape your output.
+      weight: 1.0
+
+  num_top_programs: 0
+  num_diverse_programs: 0
+  num_inspiration_programs: 0
+  use_template_stochasticity: true
+  include_artifacts: true
+  max_artifact_bytes: 16384
+  artifact_security_filter: true
+
+
+database:
+  population_size: 10000
+  archive_size: 1000
+  num_islands: 10
+  feature_dimensions:
+    - "score"
+    - "complexity"
+  elite_selection_ratio: 0.3
+  exploitation_ratio: 0.6
+  log_prompts: true
+
+evaluator:
+  timeout: 360
+  max_retries: 3
+  cascade_evaluation: true
+  cascade_thresholds: [0.3, 0.6]
+  parallel_evaluations: 64
+  use_llm_feedback: false
+  enable_artifacts: true
+  collect_runtime_environments: true
+  preserve_temp_directories: false
+  runtime_environment_patterns:
+    - "*"
+
+diff_based_evolution: true
+allow_full_rewrites: false
+

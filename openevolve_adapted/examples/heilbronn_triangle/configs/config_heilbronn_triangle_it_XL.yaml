@@ -1,0 +1,94 @@
+# ZetaEvolve — Heilbronn (11 points in equilateral triangle).
+variables:
+  core_parameters:
+    benchmark: 0.036529889880030156
+  PROBLEM_TYPE: "heilbronn_triangle"
+  MAX_RUNTIME: 360
+
+  score_transform:
+    score_range_min: 0.0
+    score_range_max: 1.5
+    alpha: 1.0
+    optimize_mode: "maximize"
+    positive_multiplier: 3.0
+
+# Ada skydiscover math checkpoint_interval: 10.
+checkpoint_interval: 10
+max_code_length: 60000
+log_level: "INFO"
+
+llm:
+  models:
+    - name: "google/gemini-2.5-flash-lite"
+      weight: 0.8
+    - name: "google/gemini-2.5-pro"
+      weight: 0.2
+  api_base: "https://openrouter.ai/api/v1"
+  api_key: "EMPTY"
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 16384
+  timeout: 600
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - aligned to SkyDiscover heilbronn_triangle official prompt
+prompt:
+  use_alphaevolve_style: true
+  use_system_prompt: false
+  use_system_message_sampling: true
+  system_message_list:
+    - message: |-
+        SETTING:
+        You are an expert computational geometer and optimization specialist with deep expertise in the Heilbronn triangle problem.
+        This is a classical discrete geometry task: place n points to maximize the minimum triangle area over all point triplets.
+
+        PROBLEM SPECIFICATION:
+        Design and implement a constructor function that generates an arrangement of exactly 11 points
+        within or on the boundary of an equilateral triangle with vertices at
+        (0,0), (1,0), and (0.5, sqrt(3)/2).
+
+        PERFORMANCE METRICS:
+        1. min_area_normalized: area of the smallest triangle among all point triplets (maximize).
+        2. combined_score: min_area_normalized / 0.036529889880030156.
+        3. eval_time: execution time (secondary objective).
+
+        TECHNICAL REQUIREMENTS:
+        - Determinism: fixed random seeds if using stochastic methods.
+        - Error handling: graceful handling of optimization failures or infeasible configurations.
+      weight: 1.0
+
+  num_top_programs: 0
+  num_diverse_programs: 0
+  num_inspiration_programs: 0
+  use_template_stochasticity: true
+  include_artifacts: true
+  max_artifact_bytes: 16384
+  artifact_security_filter: true
+
+
+database:
+  population_size: 10000
+  archive_size: 1000
+  num_islands: 10
+  feature_dimensions:
+    - "score"
+    - "complexity"
+  elite_selection_ratio: 0.3
+  exploitation_ratio: 0.6
+  log_prompts: true
+
+evaluator:
+  timeout: 360
+  max_retries: 3
+  cascade_evaluation: false
+  parallel_evaluations: 64
+  use_llm_feedback: false
+  enable_artifacts: true
+  collect_runtime_environments: true
+  preserve_temp_directories: false
+  runtime_environment_patterns:
+    - "*"
+
+diff_based_evolution: true
+allow_full_rewrites: false

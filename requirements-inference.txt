@@ -1,0 +1,9 @@
+httpx
+transformers
+numpy
+scipy
+scikit-learn
+pyyaml
+tqdm
+openai
+flask

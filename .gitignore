@@ -1,0 +1,41 @@
+# big data / outputs
+save/
+records/
+*.ckpt
+*.pt
+*.safetensors
+*.bin
+
+# exceeds GitHub's 100MB per-file limit; regenerate locally for the eplb evaluator
+openevolve_adapted/examples/eplb/evaluators/task_evaluator/expert-load.json
+
+# caches
+hf_cache/
+huggingface/
+transformers_cache/
+wandb/
+*.log
+__pycache__/
+*.pyc
+*.pyo
+.venv_deps_ok*
+
+# python env
+.venv/
+venv/
+
+# ray / misc
+tmp/
+triton/
+fast_mount/
+
+# system
+.DS_Store
+
+# Local API scripts and environments
+scripts/run_*_api_smoke.sh
+scripts/run_*_api_only.sh
+envs/
+
+/paths/
+/openevolve_adapted/examples/llm_sql/evaluators/task_evaluator/datasets/

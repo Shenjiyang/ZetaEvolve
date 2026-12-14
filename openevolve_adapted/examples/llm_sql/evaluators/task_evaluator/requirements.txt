@@ -1,0 +1,6 @@
+# Unpinned pandas often pulls 2.2+/3.x with stricter dtype checks; Evolved can trip on int64 columns (e.g. beer.csv).
+pandas>=2.0.0,<2.2.0
+networkx>=3.2,<3.4
+numpy
+scipy
+scikit-learn

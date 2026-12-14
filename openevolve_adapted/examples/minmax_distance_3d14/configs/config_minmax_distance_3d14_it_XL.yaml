@@ -1,0 +1,134 @@
+# ZetaEvolve — Minimize max/min pairwise distance ratio (3D, 14 points).
+variables:
+  core_parameters:
+    n_points: 14
+    dimension: 3
+    benchmark_ratio: 0.4898          # benchmark for dmin/dmax (not squared)
+    benchmark_ratio_sq: 0.239995     # approx (0.4898)^2; evaluator uses squared ratio
+  PROBLEM_TYPE: "minmax_distance_3d14"
+  MAX_RUNTIME: 60
+
+  score_transform:
+    score_range_min: 0.0
+    score_range_max: 1.2
+    alpha: 1.0
+    optimize_mode: "maximize"
+    positive_multiplier: 3.0
+
+checkpoint_interval: 10
+max_code_length: 60000
+log_level: "INFO"
+
+llm:
+  models:
+    - name: "google/gemini-2.5-flash-lite"
+      weight: 0.8
+    - name: "google/gemini-2.5-pro"
+      weight: 0.2
+  api_base: "https://openrouter.ai/api/v1"
+  api_key: "EMPTY"
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 16384
+  timeout: 360
+  retries: 3
+  retry_delay: 5
+
+prompt:
+  use_alphaevolve_style: true
+  use_system_prompt: false
+  use_system_message_sampling: true
+  system_message_list:
+    - message: |-
+        SETTING:
+        You are an expert computational geometer and optimization specialist focusing on 3D point dispersion problems.
+        Your task is to evolve a constructor function that generates an optimal arrangement of exactly 14 points in 3D space, maximizing the ratio of minimum distance to maximum distance between all point pairs.
+
+        PROBLEM CONTEXT:
+        - Target: Beat the current state-of-the-art benchmark of min/max ratio = 1/sqrt(4.165849767) ~= 0.4898
+        - Constraint: Points must be placed in 3D Euclidean space (typically normalized to unit cube [0,1]^3 or unit sphere)
+        - Mathematical formulation:
+          * For points Pi = (xi, yi, zi), i = 1,...,14
+          * Distance matrix: dij = sqrt((xi-xj)^2 + (yi-yj)^2 + (zi-zj)^2) for all i!=j
+          * Minimum distance: dmin = min{dij : i!=j}
+          * Maximum distance: dmax = max{dij : i!=j}
+          * Objective: maximize dmin/dmax subject to spatial constraints
+
+        PERFORMANCE METRICS:
+        1) min_max_ratio: dmin/dmax ratio (PRIMARY OBJECTIVE - maximize)
+        2) combined_score: min_max_ratio / 0.4898 (progress toward beating AlphaEvolve benchmark)
+        3) eval_time: execution time in seconds (balance accuracy vs. efficiency)
+
+        TECHNICAL REQUIREMENTS:
+        - Reproducibility: fixed random seeds for all stochastic components.
+
+        KEY INSIGHTS TO EXPLORE:
+        1. Good solutions may start from highly structured 3D point configurations, including symmetric or near-symmetric layouts.
+        2. Both geometric construction and numerical refinement are worth exploring.
+        3. must use scipy-based methods for distance analysis, coordinate refinement, and local improvement.
+        4. Pure hand-designed layouts can be useful starting points, but local numerical adjustment may further improve the minimum-to-maximum distance ratio.
+        5. Focus on improving the worst pairwise distances without unnecessarily increasing the largest pairwise distance.
+        6. Parameterized families of point sets may be more effective than ad hoc point perturbations.
+        7. Deterministic initialization followed by stable refinement is often preferable to uncontrolled random search.
+        8. Substantial structural changes to the point configuration are more valuable than tiny coordinate tweaks.
+      weight: 1.0
+
+
+
+  num_top_programs: 0
+  num_diverse_programs: 0
+  num_inspiration_programs: 0
+  use_template_stochasticity: true
+  include_artifacts: true
+  max_artifact_bytes: 16384
+  artifact_security_filter: true
+
+database:
+  population_size: 10000
+  archive_size: 1000
+  num_islands: 10
+  feature_dimensions:
+    - "score"
+    - "complexity"
+  exploitation_ratio: 0.6
+  log_prompts: true
+
+evaluator:
+  timeout: 360
+  max_retries: 3
+  cascade_evaluation: false
+  parallel_evaluations: 64
+  use_llm_feedback: false
+  enable_artifacts: true
+  collect_runtime_environments: true
+  preserve_temp_directories: false
+  runtime_environment_patterns:
+    - "*"
+
+diff_based_evolution: true
+allow_full_rewrites: false
+
+
+
+
+        # SETTING:
+        # You are an expert computational geometer and optimization specialist focusing on 3D point dispersion problems.
+        # Your task is to evolve a constructor function that generates an optimal arrangement of exactly 14 points in 3D space, maximizing the ratio of minimum distance to maximum distance between all point pairs.
+
+        # PROBLEM CONTEXT:
+        # - Target: Beat the current state-of-the-art benchmark of min/max ratio = 1/sqrt(4.165849767) ~= 0.4898
+        # - Constraint: Points must be placed in 3D Euclidean space (typically normalized to unit cube [0,1]^3 or unit sphere)
+        # - Mathematical formulation:
+        #   * For points Pi = (xi, yi, zi), i = 1,...,14
+        #   * Distance matrix: dij = sqrt((xi-xj)^2 + (yi-yj)^2 + (zi-zj)^2) for all i!=j
+        #   * Minimum distance: dmin = min{dij : i!=j}
+        #   * Maximum distance: dmax = max{dij : i!=j}
+        #   * Objective: maximize dmin/dmax subject to spatial constraints
+
+        # PERFORMANCE METRICS:
+        # 1) min_max_ratio: dmin/dmax ratio (PRIMARY OBJECTIVE - maximize)
+        # 2) combined_score: min_max_ratio / 0.4898 (progress toward beating AlphaEvolve benchmark)
+        # 3) eval_time: execution time in seconds (balance accuracy vs. efficiency)
+
+        # TECHNICAL REQUIREMENTS:
+        # - Reproducibility: fixed random seeds for all stochastic components.

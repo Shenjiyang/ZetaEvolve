@@ -1,0 +1,20 @@
+# Table "Ablation": w/o Sibling Blocking.
+# Otherwise identical to zetaevolve.yaml.
+
+search_method: zetaevolve_frontier
+
+search_alpha: 1.0
+search_beta: 1.5
+search_rho_s: 0.96
+search_rho_delta: 0.96
+search_decay_k: 0.1
+
+search_exclusive_siblings: false
+prompt_history_window: 1
+
+database:
+  top_k_per_parent: 2
+  enforce_parent_worst_child_gate: false
+  num_islands: 1
+  migration_interval: 1000000000
+  migration_rate: 0.0

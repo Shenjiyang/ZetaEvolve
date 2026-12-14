@@ -1,0 +1,94 @@
+# ZetaEvolve — transaction scheduling (minimize makespan).
+variables:
+  core_parameters: {}
+  PROBLEM_TYPE: "txn_scheduling"
+  MAX_RUNTIME: 120
+
+  score_transform:
+    score_range_min: 0.0
+    score_range_max: 1e9
+    alpha: 1.0
+    optimize_mode: "maximize"
+    positive_multiplier: 1.0
+
+# Ada skydiscover ADRS checkpoint_interval: 5.
+checkpoint_interval: 5
+max_code_length: 60000
+log_level: "INFO"
+
+llm:
+  models:
+    - name: "google/gemini-2.5-flash-lite"
+      weight: 0.8
+    - name: "google/gemini-2.5-pro"
+      weight: 0.2
+  api_base: "https://openrouter.ai/api/v1"
+  api_key: "EMPTY"
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 16384
+  timeout: 600
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - aligned to SkyDiscover TXN official prompt
+prompt:
+  # Include evaluator source and AdaEvolve technique guidance by default.
+  # Set ALIGN_ADA_CONTEXT=0 to omit both.
+  align_ada_context: true
+  use_alphaevolve_style: true
+  use_system_prompt: false
+  use_system_message_sampling: true
+  system_message_list:
+    - message: |-
+        You are an expert in database transaction optimization.
+        Only change code within EVOLVE-BLOCK-START and EVOLVE-BLOCK-END.
+        Your task is to improve a scheduling function to find better schedules for transactional workloads made up of read and write operations to data items. There are conflicts between these transactions on items and reducing the delay of these conflicts will lead to schedules with lower makespan. Focus on improving the get_best_schedule function to find a schedule with as low makespan as possible.
+
+        TASK: Improve the `get_best_schedule` function to find optimal transaction schedules that minimize makespan for database workloads with read/write conflicts.
+
+        PROBLEM SPECIFICS:
+        - Input: JSON workload with transactions containing read (`r-key`) and write (`w-key`) operations
+        - Conflicts: read-write and write-write conflicts on the same key create dependencies
+        - Goal: find a transaction ordering that minimizes total makespan
+
+        SEARCH SUGGESTIONS:
+        - Try greedy constructions that iteratively pick transactions with minimal marginal makespan increase
+        - Avoid relying only on weak heuristics like length/write-count that do not directly model makespan
+      weight: 1.0
+
+  num_top_programs: 0
+  num_diverse_programs: 0
+  num_inspiration_programs: 0
+  use_template_stochasticity: true
+  include_artifacts: true
+  max_artifact_bytes: 16384
+  artifact_security_filter: true
+
+
+database:
+  population_size: 10000
+  archive_size: 1000
+  num_islands: 10
+  feature_dimensions:
+    - "score"
+    - "complexity"
+  elite_selection_ratio: 0.3
+  exploitation_ratio: 0.6
+  log_prompts: true
+
+evaluator:
+  timeout: 600
+  max_retries: 3
+  cascade_evaluation: true
+  cascade_thresholds: [0.5, 0.75]
+  parallel_evaluations: 64
+  use_llm_feedback: false
+  enable_artifacts: true
+  collect_runtime_environments: true
+  preserve_temp_directories: false
+  runtime_environment_patterns:
+    - "*"
+
+diff_based_evolution: true
+allow_full_rewrites: false

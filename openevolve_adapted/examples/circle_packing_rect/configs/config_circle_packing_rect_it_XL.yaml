@@ -1,0 +1,106 @@
+# ZetaEvolve — Circle Packing (Rect), 21 circles in a perimeter-4 rectangle.
+# No external dataset required; evaluator is pure numpy/scipy.
+variables:
+  core_parameters:
+    n_circles: 21
+    target_value: 2.3658321334167627
+    perimeter: 4
+
+  PROBLEM_TYPE: "circle_packing_rect"
+  MAX_RUNTIME: 360
+
+  score_transform:
+    score_range_min: 0.0
+    score_range_max: 1.1
+    alpha: 1.0
+    optimize_mode: "maximize"
+    positive_multiplier: 3.0
+
+checkpoint_interval: 10
+max_code_length: 60000
+log_level: "INFO"
+
+llm:
+  models:
+    - name: "google/gemini-2.5-flash-lite"
+      weight: 0.8
+    - name: "google/gemini-2.5-pro"
+      weight: 0.2
+  api_base: "https://openrouter.ai/api/v1"
+  api_key: "EMPTY"
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 16384
+  timeout: 600
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - adapted from the SkyDiscover rectangle variant
+prompt:
+  use_alphaevolve_style: true
+  use_system_prompt: false
+  use_system_message_sampling: true
+  system_message_list:
+    - message: |-
+        You are an expert mathematician specializing in circle packing problems, computational geometry, and constrained optimization. Your task is to improve a constructor function that directly produces an arrangement of exactly {core_parameters.n_circles} non-overlapping circles, maximizing the sum of their radii.
+
+        We're trying to beat the current benchmark of sum_radii = {target_value}. The circles are packed in a rectangle with perimeter {core_parameters.perimeter}, so the effective container must satisfy width + height = 2. The evaluator infers the minimum circumscribing rectangle from your returned circles and rejects solutions whose implied width + height exceeds 2 (up to tolerance).
+
+        The time limit for each program evaluation is {MAX_RUNTIME} seconds.
+
+        Core requirements:
+        - Return exactly {core_parameters.n_circles} circles as (x, y, radius).
+        - All circles must be fully contained within a valid rectangle of perimeter {core_parameters.perimeter}.
+        - No circles may overlap.
+        - All radii must be non-negative.
+        - Use deterministic logic or fixed random seeds when using stochastic components.
+        - Gracefully handle optimization failures or infeasible intermediate configurations.
+
+        Key insights to explore:
+        1. The optimal rectangle may not be close to a square; the aspect ratio itself may be part of the solution.
+        2. The optimal arrangement likely involves variable-sized circles rather than equal-radius packings.
+        3. A pure hexagonal layout may not be optimal because edge and corner effects are strong in this problem.
+        4. Good solutions may combine a structured geometric initialization with numerical refinement.
+        5. Consider arrangements that deliberately exploit corners, edges, and asymmetric aspect ratios.
+        6. Different row/column organizations, staggered layouts, or mixed large-small circle patterns may be useful.
+        7. Both the container shape and the circle configuration may need to co-adapt rather than being optimized separately.
+        8. High-quality solutions usually require genuine continuous constrained optimization, not only hand-designed geometric layouts.
+        9. Prefer using scipy.optimize to refine circle positions, radii, and possibly the rectangle aspect ratio under non-overlap and boundary constraints.
+        10. Pure geometric or numpy-only constructions are useful as initialization, but they should usually be followed by scipy-based constrained refinement.
+
+        Focus on substantial structural improvements inside the EVOLVE-BLOCK, not just tiny parameter tweaks.
+      weight: 1.0
+
+  num_top_programs: 0
+  num_diverse_programs: 0
+  num_inspiration_programs: 0
+  use_template_stochasticity: true
+  include_artifacts: true
+  max_artifact_bytes: 16384
+  artifact_security_filter: true
+
+database:
+  population_size: 10000
+  archive_size: 1000
+  num_islands: 10
+  feature_dimensions:
+    - "score"
+    - "complexity"
+  elite_selection_ratio: 0.3
+  exploitation_ratio: 0.6
+  log_prompts: true
+
+evaluator:
+  timeout: 360
+  max_retries: 3
+  cascade_evaluation: false
+  parallel_evaluations: 64
+  use_llm_feedback: false
+  enable_artifacts: true
+  collect_runtime_environments: true
+  preserve_temp_directories: false
+  runtime_environment_patterns:
+    - "*"
+
+diff_based_evolution: true
+allow_full_rewrites: false
